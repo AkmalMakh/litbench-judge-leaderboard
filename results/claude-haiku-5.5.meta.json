@@ -1,0 +1,16 @@
+{
+  "name": "claude-haiku-5.5",
+  "backend": "claude-cli",
+  "model": "haiku",
+  "n": 100,
+  "workers": 3,
+  "template": "reddit_verbose",
+  "reasoning": null,
+  "effort": null,
+  "thinking_budget": 4000,
+  "temperature": 0.0,
+  "max_tokens": 1024,
+  "base_url": null,
+  "key_env": null,
+  "retries": 4
+}

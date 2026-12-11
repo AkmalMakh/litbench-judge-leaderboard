@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LitBench Judge Leaderboard</title>
+<meta name="claude:search" content="A leaderboard of AI models judging creative writing on LitBench, a benchmark of story pairs from r/WritingPrompts with human upvote labels. Each row shows a model's accuracy at picking the readers' favourite story, with a 95% interval, order consistency and length bias, beside trained reward models. Sortable, filterable research results page in the style of a scientific figure, with charts of length bias, a grid of the pairs every judge misses, and a slope chart comparing the judges' ranking with LMArena's creative writing leaderboard.">
+<meta name="description" content="How well do today's AI models judge creative writing? An independent rerun of LitBench: accuracy, order consistency and length bias of AI judges beside trained reward models.">
+<meta property="og:title" content="LitBench judge leaderboard">
+<meta property="og:description" content="AI judges have caught up with trained reward models at picking the story readers preferred, but they lean on length.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b4f8a'/%3E%3Ccircle cx='20' cy='16' r='6' fill='%23fff'/%3E%3Crect x='5' y='15' width='22' height='2' fill='%23fff' opacity='.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400..700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research leaderboard, read like a newspaper graphics desk
+   IDEA a scientific plate: one large figure, leader notes, a narrow text column
+   PICTURE the leaderboard itself, each model a dot with its 95% interval on a 50-90% axis
+   COLOUR white ground, ink, prussian for AI judges, carmine for trained reward models; prussian band on top
+   TYPE Literata 600 display + Literata text
+   LAYOUT laptop: band with finding and four figures, board full width under it; phone: title, figures 2x2, board rows stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--soft:light-dark(#525866,#a3a9b6);--rule:light-dark(#e2e4e9,#272c35);--tint:light-dark(#f4f6f9,#161b22);--judge:light-dark(#0b4f8a,#72aae3);--rm:light-dark(#c1121f,#f2737a);--band:light-dark(#0b4f8a,#0c2a47);--bandink:#ffffff}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,"Times New Roman",serif;font-optical-sizing:auto;overflow-x:clip}
+a{color:var(--judge);text-underline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+h1,h2{font-weight:600;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);max-width:16em}
+h2{font-size:clamp(26px,3vw,36px);margin-bottom:14px}
+p{margin:0 0 12px;max-width:68ch}
+small,.note{font-size:14px;color:var(--soft)}
+.top{background:var(--band);color:var(--bandink)}
+.top a{color:inherit}
+.nav{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;justify-content:space-between;padding-bottom:22px;font-size:15px}
+.nav b{font-weight:600;font-size:17px}
+.nav span{display:flex;flex-wrap:wrap;gap:4px 18px}
+.lede{font-size:18px;margin-top:16px;max-width:60ch;opacity:.92}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:22px;border-top:1px solid rgb(255 255 255/.3);padding-top:18px}
+.fig b{display:block;font-size:clamp(30px,3.4vw,44px);font-weight:600;line-height:1.1;white-space:nowrap}
+.fig span{display:block;font-size:14px;opacity:.85;line-height:1.35}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-bottom:18px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:none;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label.sel,label.chk{display:inline-flex;align-items:center;gap:8px;font-size:15px}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--judge)}
+button:focus-visible,select:focus-visible,input:focus-visible,.row:focus-visible{outline:3px solid var(--judge);outline-offset:2px}
+.board{border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:2.2em minmax(10em,15em) minmax(0,1fr) 4.6em 5.6em 5.2em 1.2em;grid-template-areas:"rk nm plot acc con gap ch";align-items:center;gap:0 14px;padding:9px 4px;border-bottom:1px solid var(--rule)}
+.row.head{font-size:13px;color:var(--soft);line-height:1.25;align-items:end;padding-block:12px 8px;border-bottom:1px solid var(--ink)}
+.row:not(.head){cursor:pointer}
+.row:not(.head):hover{background:var(--tint)}
+.rk{grid-area:rk;color:var(--soft);font-variant-numeric:tabular-nums}
+.nm{grid-area:nm}
+.nm b{display:block;font-weight:600;line-height:1.25}
+.nm small{display:block;font-size:13px;line-height:1.3}
+.acc{grid-area:acc;text-align:right;font-weight:600;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.con{grid-area:con}.gap{grid-area:gap}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.head .num,.head .acc{font-size:13px;font-weight:400;white-space:normal}
+.ch{grid-area:ch;justify-self:end;width:9px;height:9px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.row[aria-expanded=true] .ch{transform:rotate(225deg)}
+.plot{grid-area:plot;position:relative;height:26px}
+.plot::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dotted var(--rule)}
+.plot i{position:absolute;top:50%;display:block}
+.ci{height:3px;margin-top:-1.5px;background:currentColor;opacity:.45;border-radius:2px}
+.dot{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:currentColor;border:2px solid var(--bg)}
+.ref{top:-9px!important;bottom:-9px;border-left:1.5px dashed var(--rm);opacity:.7}
+.k-judge{color:var(--ink)}.k-judge .plot{color:var(--judge)}
+.k-rm .plot,.k-rm-cot .plot{color:var(--rm)}
+.k-rm-cot .dot{background:var(--bg);border:2.5px solid currentColor}
+.k-paper .dot{border-radius:2px;transform:rotate(45deg);background:var(--bg);border:2px solid var(--soft)}
+.k-paper .plot{color:var(--soft)}
+.k-paper{color:var(--soft)}
+.tick{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap}
+.tick:first-child{transform:none}.tick:last-child{transform:translateX(-100%)}
+.more{padding:14px 4px 18px calc(2.2em + 18px);border-bottom:1px solid var(--rule);background:var(--tint)}
+.more dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px 28px;margin:0}
+.more dt{font-size:13px;color:var(--soft)}
+.more dd{margin:0;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:clamp(24px,4vw,56px);align-items:start}
+.split.rev{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.rule{border-top:1px solid var(--rule)}
+.drow{display:grid;grid-template-columns:minmax(8em,12em) minmax(0,1fr) 3.4em;gap:2px 14px;align-items:center;padding:4px 0;border-bottom:1px solid var(--rule)}
+.drow.ax{font-size:13px;color:var(--soft);border-bottom:1px solid var(--ink)}
+.drow .plot{grid-area:auto;height:24px}
+.lab{font-size:15px;line-height:1.25}
+.lab small{display:block;font-size:13px}
+.ln{height:2px;margin-top:-1px;background:currentColor;opacity:.5}
+.hol{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2.5px solid currentColor;background:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18px,1fr));gap:3px}
+.grid i{aspect-ratio:1;border-radius:2px;display:block}
+.ramp{display:flex;height:12px;border-radius:2px;overflow:hidden;margin:14px 0 4px}
+.ramp i{flex:1}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);gap:12px}
+.stat{font-size:clamp(30px,3.4vw,44px);font-weight:600;line-height:1.1;display:block}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:6px 0 18px}
+.stats span{font-size:14px;color:var(--soft);display:block;line-height:1.35}
+.scroll{overflow-x:auto}
+.slope{display:grid;grid-template-columns:minmax(0,1fr) clamp(56px,12vw,150px) minmax(0,1fr)}
+.sl-h{font-size:13px;color:var(--soft);line-height:1.3;padding-bottom:8px;border-bottom:1px solid var(--ink);margin-bottom:6px}
+.sl-h b{display:block;font-size:15px;font-weight:600;color:var(--ink)}
+.sl-h.l{text-align:right;padding-right:22px}.sl-h.r{padding-left:22px}
+.sl-h.m{border-bottom-color:var(--ink)}
+.slope ol{list-style:none;margin:0;padding:0}
+.slope li{height:50px;display:flex;align-items:center;gap:10px}
+.slope ol.l li{justify-content:flex-end;text-align:right}
+.slope li i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--judge)}
+.slope li.sh{color:var(--soft)}
+.slope li.sh i{background:var(--bg);border:2px solid var(--soft)}
+.sl-nm{line-height:1.25}
+.sl-nm small{display:block;font-size:13px;color:var(--soft)}
+.sl-rk{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;width:1.6em;flex:none}
+.slope ol.l .sl-rk{order:-1;margin-right:auto;text-align:left}
+.slope ol.r .sl-rk{margin-left:auto;text-align:right}
+.slope svg{display:block;width:100%;overflow:visible}
+.slope line{stroke:var(--judge);stroke-width:2;opacity:.75}
+.slope line.sh{stroke:var(--soft);stroke-dasharray:4 4;opacity:.8}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:400;font-size:13px;color:var(--soft);border-bottom:1px solid var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 48px}
+.cols h3{font-size:18px;font-weight:600;margin:0 0 6px}
+pre{background:var(--tint);padding:14px;border-radius:8px;font-size:13px;overflow-x:auto;white-space:pre-wrap}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:8px;background:var(--ink);color:var(--bg);cursor:pointer}
+footer{border-top:2px solid var(--ink);font-size:14px;color:var(--soft)}
+@media(max-width:900px){.row{grid-template-columns:2em minmax(9em,12em) minmax(0,1fr) 4.4em 5.2em 1.2em;grid-template-areas:"rk nm plot acc con ch"}.gap{display:none}.split,.split.rev{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.row{grid-template-columns:1.6em minmax(0,1fr) auto 1em;grid-template-areas:"rk nm acc ch" ". plot plot plot" ". con con con";gap:2px 10px}.con{text-align:left;font-size:13px;color:var(--soft)}.row .con::before{content:"Same verdict in both orders: "}.cf{display:none}.row.head .con,.row.head .nm,.row.head .rk,.row.head .acc{display:none}.row.head{grid-template-areas:". plot plot plot"}.more{padding-left:12px}.drow{grid-template-columns:minmax(0,1fr) 3em;grid-template-areas:"lab v" "plot plot"}.drow .lab{grid-area:lab}.drow .plot{grid-area:plot}.drow .v{grid-area:v}.drow.ax{grid-template-areas:"plot plot"}.drow.ax>span:not(.plot){display:none}.cols{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.sl-rk{display:none}.slope li{font-size:14px}.sl-h.l{padding-right:16px}.sl-h.r{padding-left:16px}}
+@media(prefers-reduced-motion:no-preference){.board .dot{animation:in .7s cubic-bezier(.2,.7,.2,1) both}@keyframes in{from{opacity:0;transform:scale(.3)}}.board.done .dot{animation:none}.ch{transition:transform .2s}}
+</style>
+</head>
+<body>
+<header class="top band">
+ <div class="wrap">
+  <nav class="nav" aria-label="Sections"><b>LitBench judge leaderboard</b><span><a href="#board">Leaderboard</a><a href="#length">Length bias</a><a href="#ceiling">Shared misses</a><a href="#arena">LMArena</a><a href="#short">Other settings</a><a href="#method">Method</a><a href="#data">Data</a><a href="https://github.com/AkmalMakh/litbench-judge-leaderboard">GitHub</a></span></nav>
+  <h1>AI judges have caught up with trained reward models</h1>
+  <p class="lede">Shown two short stories written for the same Reddit prompt, which one did readers upvote more? On <span data-k="pairs">500</span> LitBench pairs, each judged in both orders, the best general-purpose models pick the readers' favourite as often as reward models trained for exactly this task. In the 2025 LitBench paper, the trained models led by about five points.</p>
+  <div class="figs" id="figs"></div>
+ </div>
+</header>
+
+<main>
+<section class="band" id="board" aria-labelledby="board-h">
+ <div class="wrap">
+  <h2 id="board-h" class="sr">Leaderboard</h2>
+  <div class="ctl">
+   <div class="seg" role="group" aria-label="Show">
+    <button type="button" data-show="all" aria-pressed="true">All</button>
+    <button type="button" data-show="judge" aria-pressed="false">AI judges</button>
+    <button type="button" data-show="rm" aria-pressed="false">Trained reward models</button>
+   </div>
+   <label class="sel" for="sort">Sort by
+    <select id="sort">
+     <option value="acc">Accuracy</option>
+     <option value="consistent">Same verdict in both orders</option>
+     <option value="gap">Smallest length gap</option>
+     <option value="posA">Least position bias</option>
+    </select>
+   </label>
+   <label class="chk" for="paper"><input type="checkbox" id="paper"> Add the 2025 paper's numbers</label>
+  </div>
+  <div class="board" id="rows" role="list"></div>
+  <div class="key note">
+   <span><i style="background:var(--judge)"></i>AI judge, zero-shot</span>
+   <span><i style="background:var(--rm)"></i>Trained reward model (SAA-Lab)</span>
+   <span><i style="border:2.5px solid var(--rm);background:var(--bg)"></i>Trained, writes reasoning first (CoT)</span>
+   <span>Dashed line: best trained reward model on these pairs</span>
+  </div>
+  <p class="note" style="margin-top:10px">Dots are accuracy averaged over both A/B orders; lines are 95% bootstrap intervals over pairs. Length gap: accuracy when the readers' story is the longer one, minus when it is the shorter one. Click a row for every measure.</p>
+ </div>
+</section>
+
+<section class="band rule" id="length">
+ <div class="wrap split">
+  <div>
+   <h2>AI judges lean on length; the trained models barely do</h2>
+   <p>Readers' favourite is the longer story in <span data-k="hl">51%</span> of these pairs. Every AI judge is more accurate when it is, by <span data-k="jg">8–26</span> points, and picks the longer story <span data-k="pl">60–65%</span> of the time. The trained reward models' gap is <span data-k="rg">−1 to +8</span> points.</p>
+   <p>Part of the judges' score rides on that cue. Counting only pairs where readers preferred the shorter story, the best AI judge scores <span data-k="js">70%</span> and the best trained model <span data-k="rs">75%</span>.</p>
+   <p class="note">Filled dot: accuracy when the readers' story is longer. Open dot: when it is shorter. The number is the gap in points. Sorted from the smallest gap.</p>
+  </div>
+  <div id="dumb"></div>
+ </div>
+</section>
+
+<section class="band rule" id="ceiling">
+ <div class="wrap split rev">
+  <div>
+   <div class="grid" id="grid" role="img" aria-label="One square per story pair, coloured by how many judge verdicts agreed with readers"></div>
+   <div class="ramp" id="ramp"></div>
+   <div class="ends"><span data-k="r0">No verdict agreed with readers</span><span data-k="r1">Every verdict agreed</span></div>
+  </div>
+  <div>
+   <h2>The top judges miss the same stories</h2>
+   <div class="stats" id="cstats"></div>
+   <p>Each square is one pair, coloured by how many of the <span data-k="vpp">14</span> verdicts (seven judges, two orders) chose the readers' story. Pooling the judges by majority vote barely beats the best single judge, so adding judges does not lift the ceiling.</p>
+   <p>Upvotes are a noisy label: they also reflect when a story was posted and who saw it. Some of these misses may be pairs where readers' votes and careful reading part ways, rather than judge errors. Checking that needs expert labels.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band rule" id="arena">
+ <div class="wrap split">
+  <div>
+   <h2>Better writers are better judges</h2>
+   <div class="stats" id="astats"></div>
+   <p>We set each judge's rank on this board beside its rank on LMArena's Creative Writing leaderboard, where people vote on stories the models write themselves. <span data-k="asame">Six of the eight</span> keep their place; <span data-k="amove">only GPT-6.2 Sol and DeepSeek V4 Pro trade places</span>.</p>
+   <p>That does not show that writing skill makes a good judge. LMArena's overall score, across every kind of task, matches almost as well (<span data-k="aov">+0.75</span>), and with seven models the gap between the two is not meaningful. General capability is the likelier driver of both.</p>
+   <p class="note">Rank agreement is Spearman's correlation: 1 would be the same order, 0 no link. The chance figure is an exact permutation test over every possible order. LMArena: text leaderboard, Creative Writing with style control, published <span data-k="adate">2026-11-22</span> (<a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">dataset</a>). The DeepSeek Flash we ran, V4.1-Flash-1017, is not on LMArena, so we use its nearest build, 0910; the older V4-Flash entry gives <span data-k="aflash">+0.82</span>. EQ-Bench's Creative Writing and Judgemark boards list too few of these models to compare.</p>
+  </div>
+  <div id="slope"></div>
+ </div>
+</section>
+
+<section class="band rule" id="short">
+ <div class="wrap">
+  <h2>Other settings, tried on the first 100 pairs</h2>
+  <p>Smaller runs: models we tested only on the first 100 pairs, the reasoning on and off ablation, and the main judges on the same 100 for comparison. With 100 pairs the 95% interval is about ±8 points, so read these as directions.</p>
+  <div class="scroll"><table id="stab"><thead><tr><th>Judge</th><th>Settings</th><th class="n">Accuracy</th><th class="n">95% interval</th><th class="n">Same both orders</th><th class="n">Picks "A"</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</section>
+
+<section class="band rule" id="method">
+ <div class="wrap">
+  <h2>How the test works</h2>
+  <div class="cols">
+   <div>
+    <h3>The data</h3>
+    <p>LitBench's test set has 2,480 pairs of stories posted under the same r/WritingPrompts prompt, labelled by which one got more upvotes. The set is balanced so the more upvoted story is the longer one about half the time. We use a fixed seeded order, so the first 500 pairs are always the same 500.</p>
+    <h3>The judges</h3>
+    <p>Every model gets the same prompt, the Reddit-Verbose template from the official LitBench code, which asks it to predict which story got more upvotes, explain why, and name A or B. The writing prompt itself is not shown. Each pair is judged twice, once with each story as A, and accuracy is the mean of the two, as in the paper. An unreadable answer counts as wrong.</p>
+   </div>
+   <div>
+    <h3>The trained reward models</h3>
+    <p>Rows marked SAA-Lab are the generative reward models from the LitBench paper, trained on its training pairs. We did not rerun them: we score SAA-Lab's published per-pair verdicts on the same pairs. Those cover one random A/B order per pair, so they have no consistency figure. Picking the best of eleven trained models on these pairs flatters the reward models slightly.</p>
+    <h3>Checks and limits</h3>
+    <p>Our harness reproduces the paper: GPT-4.1 scores 71.5% here on the first 100 pairs against 70.2% in the paper, and Qwen 2.5 7B 59.0% against 59.9%. The main board covers <span data-k="pairs2">500</span> of the 2,480 pairs, so differences of a few points are within noise; the paired comparison in each judge's details is the sharper test. Claude models ran through the Claude Code CLI, which adds a fixed system context and cannot set temperature. Calls that failed on rate limits were retried; the few pairs still missing a verdict from any judge were dropped for every model, which is why the board has <span data-k="pairs4">494</span> pairs rather than 500.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band rule" id="data">
+ <div class="wrap split">
+  <div>
+   <h2>Data and sources</h2>
+   <p>Copy the leaderboard as CSV, one row per model, with every measure shown above.</p>
+   <button type="button" class="btn" id="copy">Copy CSV</button>
+   <p class="note" id="copied" aria-live="polite" style="margin-top:10px"></p>
+  </div>
+  <div>
+   <p>Code, every judge's raw answers and a per-pair file with every verdict: <a href="https://github.com/AkmalMakh/litbench-judge-leaderboard">github.com/AkmalMakh/litbench-judge-leaderboard</a></p>
+   <p>LitBench: Fein, Russo, Xiang, Jolly, Rafailov and Haber, 2025. <a href="https://arxiv.org/abs/2507.00769">Paper on arXiv</a> · <a href="https://github.com/drfein/LitBench">Code</a> · <a href="https://huggingface.co/SAA-Lab">Datasets and reward models</a></p>
+   <pre id="csvpre" aria-label="CSV preview"></pre>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer class="band">
+ <div class="wrap">An independent rerun of LitBench, not affiliated with its authors. Board generated <span data-k="gen"></span> from <span data-k="pairs3"></span> pairs. <a href="https://github.com/AkmalMakh/litbench-judge-leaderboard">Code and data on GitHub</a>.</div>
+</footer>
+
+<script src="data.js"></script>
+<script>
+{
+const D = window.LB;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc = (v, d = 1) => v == null ? '–' : (v * 100).toFixed(d) + '%';
+const pt = v => v == null ? '–' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1);
+const X0 = 50, X1 = 90;
+const pos = v => Math.max(0, Math.min(100, (v * 100 - X0) / (X1 - X0) * 100));
+const KIND = {judge: 'AI judge', rm: 'trained model', 'rm-cot': 'trained, reasoning first'};
+const set = (k, t) => document.querySelectorAll(`[data-k="${k}"]`).forEach(n => n.textContent = t);
+
+const judges = D.board.filter(e => e.kind === 'judge');
+const rms = D.board.filter(e => e.kind !== 'judge');
+const top = judges[0], best = rms[0];
+const bestRM = D.board.find(e => e.name === D.best_rm);
+const paperJudge = D.paper.find(p => p.kind === 'judge');
+const rankOf = e => 1 + D.board.filter(x => x.acc > e.acc + 1e-9).length;
+
+set('pairs', D.pairs.toLocaleString()); set('pairs4', D.pairs.toLocaleString()); set('pairs2', D.pairs.toLocaleString()); set('pairs3', D.pairs.toLocaleString());
+set('gen', D.generated); set('hl', pc(D.human_longer, 0));
+const pls = judges.map(e => e.picks_longer);
+set('pl', `${Math.round(Math.min(...pls) * 100)}–${Math.round(Math.max(...pls) * 100)}%`);
+const gp = l => l.map(e => Math.round((e.acc_longer - e.acc_shorter) * 100));
+const rng = (l, j) => { const a = Math.min(...l), b = Math.max(...l); return a < 0 ? `${a < 0 ? '−' + Math.abs(a) : a} to +${b}` : `${a}${j}${b}`; };
+const bestBy = (l, k) => l.reduce((m, e) => e[k] > m[k] ? e : m);
+const js = bestBy(judges, 'acc_shorter'), rs = bestBy(rms.filter(e => e.kind === 'rm'), 'acc_shorter');
+set('js', `${pc(js.acc_shorter)} (${js.name})`); set('rs', `${pc(rs.acc_shorter)} (${rs.name})`);
+set('jg', rng(gp(judges), '–')); set('rg', rng(gp(rms.filter(e => e.kind === 'rm')), ' to '));
+
+$('#figs').innerHTML = [
+ [pc(top.acc), `${top.name}, the top AI judge, ${pt(top.acc - paperJudge.acc)} points on the paper's best judge`],
+ [pc(bestRM.acc), `${bestRM.name}, the best trained reward model on these pairs`],
+ [pc(paperJudge.acc, 1), `the best judge in the 2025 paper, ${paperJudge.name.replace(/ \(.*/, '')}, on all 2,480 pairs`],
+ [D.pairs.toLocaleString(), `story pairs, ${(D.pairs * 2).toLocaleString()} verdicts per judge, all in both orders`]
+].map(([b, s]) => `<div class="fig"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+
+const st = {show: 'all', sort: 'acc', paper: false, open: new Set()};
+try { Object.assign(st, JSON.parse(localStorage.getItem('lb-view') || '{}'), {open: new Set()}); } catch (e) {}
+const save = () => { try { localStorage.setItem('lb-view', JSON.stringify({show: st.show, sort: st.sort, paper: st.paper})); } catch (e) {} };
+
+const ticks = [50, 60, 70, 80, 90];
+const head = `<div class="row head" role="presentation"><span class="rk">#</span><span class="nm">Model</span>
+ <span class="plot" style="height:20px">${ticks.map(t => `<span class="tick" style="left:${pos(t / 100)}%">${t === 50 ? '50%<span class="cf"> coin flip</span>' : t + '%'}</span>`).join('')}</span>
+ <span class="acc">Accuracy</span><span class="num con">Same verdict both orders</span><span class="num gap">Length gap</span><span></span></div>`;
+
+function detail(e) {
+ const it = [['Settings', e.settings], ['95% interval', `${pc(e.lo)} to ${pc(e.hi)}`]];
+ if (e.paper) return `<dl><div><dt>Source</dt><dd>LitBench paper (2025), all 2,480 pairs; reported, not rerun here</dd></div></dl>`;
+ if (e.kind === 'judge') {
+  it.push(['Right in both orders', pc(e.both_right)], ['Same verdict in both orders', pc(e.consistent)]);
+  const v = e.vs_rm;
+  if (v) it.push([`Versus ${D.best_rm}, same pairs`, `${pt(v.diff)} points (95% interval ${pt(v.lo)} to ${pt(v.hi)})`]);
+  const ar = D.arena.rows.find(r => r.name === e.name);
+  if (ar) it.push(['LMArena creative writing score', `${Math.round(ar.arena).toLocaleString()}, #${ar.arena_rank} of the ${D.arena.rows.length} judges we compared`]);
+ } else {
+  it.push(['Accuracy on all 2,480 pairs', pc(e.full_acc)]);
+ }
+ it.push(['Picks "A"', pc(e.picks_A)], ['Picks the longer story', pc(e.picks_longer)],
+  ["Accuracy, readers' story longer", pc(e.acc_longer)], ["Accuracy, readers' story shorter", pc(e.acc_shorter)]);
+ if (e.tokens_out != null) it.push(['Tokens written per verdict', Math.round(e.tokens_out).toLocaleString()], ['Seconds per verdict', e.secs.toFixed(1)]);
+ if (e.unparsed) it.push(['Unreadable answers', pc(e.unparsed)]);
+ return `<dl>${it.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
+}
+
+let drawn = false;
+function render() {
+ if (drawn) $('#rows').classList.add('done');
+ drawn = true;
+ document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.show === st.show));
+ $('#sort').value = st.sort; $('#paper').checked = st.paper;
+ const key = {acc: e => -e.acc, consistent: e => e.consistent == null ? 9 : -e.consistent,
+  gap: e => e.acc_longer - e.acc_shorter, posA: e => Math.abs(e.picks_A - .5)}[st.sort] || (e => -e.acc);
+ let list = D.board.filter(e => st.show === 'all' || (st.show === 'judge') === (e.kind === 'judge')).slice().sort((a, b) => key(a) - key(b));
+ if (st.paper) list = list.concat(D.paper.filter(p => st.show === 'all' || (st.show === 'judge') === (p.kind === 'judge'))
+  .map(p => ({...p, paper: true, kind: 'paper', id: 'paper-' + p.name, maker: '2025 paper, all 2,480 pairs'})));
+ const ref = pos(bestRM.acc);
+ $('#rows').innerHTML = head + list.map((e, i) => {
+  const open = st.open.has(e.id);
+  const ci = e.paper ? '' : `<i class="ci" style="left:${pos(e.lo)}%;width:${pos(e.hi) - pos(e.lo)}%"></i>`;
+  return `<div class="row k-${e.kind}" role="listitem button" tabindex="0" aria-expanded="${open}" data-id="${esc(e.id)}">
+   <span class="rk">${e.paper ? '' : rankOf(e)}</span>
+   <span class="nm"><b>${esc(e.name)}</b><small>${esc(e.maker)}${e.paper ? '' : ' · ' + esc(KIND[e.kind])}</small></span>
+   <span class="plot"><i class="ref" style="left:${ref}%"></i>${ci}<i class="dot" style="left:${pos(e.acc)}%;animation-delay:${i * 35}ms"></i></span>
+   <span class="acc">${pc(e.acc)}</span>
+   <span class="num con">${e.consistent == null ? '–' : pc(e.consistent, 0)}</span>
+   <span class="num gap">${e.acc_longer == null ? '–' : pt(e.acc_longer - e.acc_shorter)}</span>
+   <span class="ch" aria-hidden="true"></span></div>
+   <div class="more"${open ? '' : ' hidden'}>${detail(e)}</div>`;
+ }).join('');
+}
+
+function toggle(row) {
+ const id = row.dataset.id, open = !st.open.has(id);
+ open ? st.open.add(id) : st.open.delete(id);
+ row.setAttribute('aria-expanded', open);
+ row.nextElementSibling.hidden = !open;
+}
+$('#rows').addEventListener('click', ev => { const r = ev.target.closest('.row:not(.head)'); if (r) toggle(r); });
+$('#rows').addEventListener('keydown', ev => {
+ const r = ev.target.closest('.row:not(.head)');
+ if (r && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggle(r); }
+});
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { st.show = b.dataset.show; save(); render(); }));
+$('#sort').addEventListener('change', ev => { st.sort = ev.target.value; save(); render(); });
+$('#paper').addEventListener('change', ev => { st.paper = ev.target.checked; save(); render(); });
+render();
+
+// Length bias dumbbells: judges and the plain GenRMs
+const dl = D.board.filter(e => e.kind !== 'rm-cot').slice().sort((a, b) => (a.acc_longer - a.acc_shorter) - (b.acc_longer - b.acc_shorter));
+const lo = Math.floor(Math.min(...dl.map(e => e.acc_shorter)) * 10) * 10, hi = 100;
+const dp = v => (v * 100 - lo) / (hi - lo) * 100;
+const axT = []; for (let t = lo; t <= hi; t += 10) axT.push(t);
+const axis = `<div class="drow ax"><span></span><span class="plot" style="height:20px">${axT.map(t => `<span class="tick" style="left:${dp(t / 100)}%">${t}%</span>`).join('')}</span><span></span></div>`;
+$('#dumb').innerHTML = axis + dl.map(e => {
+ const a = dp(e.acc_shorter), b = dp(e.acc_longer);
+ return `<div class="drow"><span class="lab">${esc(e.name)}<small>${esc(KIND[e.kind])}</small></span>
+  <span class="plot" style="color:var(--${e.kind === 'judge' ? 'judge' : 'rm'})"><i class="ln" style="left:${a}%;width:${b - a}%"></i><i class="hol" style="left:${a}%"></i><i class="dot" style="left:${b}%"></i></span>
+  <span class="num v">${pt(e.acc_longer - e.acc_shorter)}</span></div>`;
+}).join('');
+
+// Shared misses: one square per pair, coloured by verdicts that agreed with readers
+const C = D.ceiling, V = C.verdicts_per_pair;
+const col = v => { const t = v / V; return t < .5 ? `color-mix(in oklab, var(--rm) ${Math.round((1 - t * 2) * 100)}%, var(--rule))` : `color-mix(in oklab, var(--judge) ${Math.round((t - .5) * 200)}%, var(--rule))`; };
+$('#grid').innerHTML = C.votes.map(v => `<i style="background:${col(v)}" title="${v} of ${V} verdicts agreed with readers"></i>`).join('');
+$('#ramp').innerHTML = Array.from({length: V + 1}, (_, v) => `<i style="background:${col(v)}"></i>`).join('');
+set('vpp', String(V)); set('r0', `0 of ${V} verdicts agreed with readers`); set('r1', `all ${V} agreed`);
+$('#cstats').innerHTML = [
+ [C.all_wrong, `pairs where all ${V} verdicts went against readers`],
+ [C.top4_all_wrong, `pairs the top four judges all got wrong both ways`],
+ [pc(C.majority_acc), `majority vote of all ${judges.length} judges`],
+ [pc(C.best_single), `best single judge, for comparison`]
+].map(([b, s]) => `<div><b class="stat">${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+
+// LMArena: rank as a judge here vs rank as a writer on LMArena creative writing
+const A = D.arena, AR = A.rows, RH = 50, sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+const nWord = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n);
+const li = (r, side) => {
+ const v = side === 'l' ? pc(r.acc) + (r.short ? ', 100 pairs' : '') : Math.round(r.arena).toLocaleString();
+ return `<li${r.short ? ' class="sh"' : ''}><span class="sl-rk">${side === 'l' ? r.rank : r.arena_rank}</span><span class="sl-nm">${esc(r.name)}<small>${esc(v)}</small></span><i></i></li>`;
+};
+const byArena = AR.slice().sort((a, b) => a.arena_rank - b.arena_rank);
+const H = AR.length * RH;
+$('#slope').innerHTML = `<div class="slope">
+ <div class="sl-h l"><b>As a judge</b>LitBench accuracy, this board</div><div class="sl-h m"></div><div class="sl-h r"><b>As a writer</b>LMArena creative writing score</div>
+ <ol class="l" aria-label="Ranked as a judge on LitBench">${AR.map(r => li(r, 'l')).join('')}</ol>
+ <svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" style="height:${H}px" aria-hidden="true">${AR.map(r =>
+  `<line${r.short ? ' class="sh"' : ''} x1="0" y1="${(r.rank - .5) * RH}" x2="100" y2="${(r.arena_rank - .5) * RH}" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
+ <ol class="r" aria-label="Ranked as a writer on LMArena creative writing">${byArena.map(r => li(r, 'r').replace(/(<span class="sl-rk">.*?<\/span>)(<span class="sl-nm">.*?<\/span>)(<i><\/i>)/, '$3$2$1')).join('')}</ol>
+</div>
+<p class="note" style="margin-top:10px">Lines join each model's two ranks. Dashed: Claude Haiku 5.5, judged on the first 100 pairs only and left out of the ${sgn(A.main.rho)}.</p>`;
+const same = AR.filter(r => r.rank === r.arena_rank).length, movers = AR.filter(r => r.rank !== r.arena_rank).map(r => r.name);
+set('asame', (w => w[0].toUpperCase() + w.slice(1))(`${nWord(same)} of the ${nWord(AR.length)}`));
+set('amove', movers.length === 2 && AR.find(r => r.name === movers[0]).rank === AR.find(r => r.name === movers[1]).arena_rank
+ ? `only ${movers[0]} and ${movers[1]} trade places` : `${movers.join(', ')} move`);
+set('aov', sgn(A.overall.rho)); set('aflash', sgn(A.flash_alt.rho)); set('adate', A.published);
+const odds = Math.round(1 / A.main.p / 10) * 10;
+$('#astats').innerHTML = [
+ [sgn(A.main.rho), `rank agreement with LMArena creative writing, the ${A.main.n} judges on this board`],
+ [`1 in ${odds}`, `chance that luck alone would match this well (p = ${A.main.p.toFixed(3)})`],
+ [sgn(A.all.rho), `with Claude Haiku 5.5 added (first 100 pairs only)`],
+ [sgn(A.overall.rho), `against LMArena's overall score, all task types`]
+].map(([b, s]) => `<div><b class="stat">${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+
+// Short runs table
+$('#stab tbody').innerHTML = D.short.map(e => `<tr><td>${esc(e.name)}${e.id.endsWith('@100') ? ' <small>(main board)</small>' : ''}</td><td>${esc(e.settings)}</td>
+ <td class="n"><b>${pc(e.acc)}</b></td><td class="n">${pc(e.lo, 0)}–${pc(e.hi, 0)}</td><td class="n">${pc(e.consistent, 0)}</td><td class="n">${pc(e.picks_A, 0)}</td></tr>`).join('');
+
+// CSV
+const cols = ['name', 'maker', 'kind', 'pairs', 'acc', 'lo', 'hi', 'consistent', 'both_right', 'picks_A', 'picks_longer', 'acc_longer', 'acc_shorter', 'full_acc', 'arena_cw'];
+const q = v => v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+const csv = [cols.join(',')].concat(D.board.map(e => cols.map(c => q(e[c])).join(','))).join('\n');
+$('#csvpre').textContent = csv.split('\n').slice(0, 5).join('\n') + '\n…';
+$('#copy').addEventListener('click', async () => {
+ try { await navigator.clipboard.writeText(csv); $('#copied').textContent = `Copied ${D.board.length} rows.`; }
+ catch (e) { $('#csvpre').textContent = csv; $('#copied').textContent = 'Copying was blocked here; the full CSV is shown below to select by hand.'; }
+});
+}
+</script>
+</body>
+</html>

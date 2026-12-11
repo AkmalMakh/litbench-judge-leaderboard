@@ -1,0 +1,11 @@
+.venv/
+data/
+logs/
+__pycache__/
+.env
+.DS_Store
+site/.vercel/
+# private: working notes and the expert-rater pilot (story texts, answer key)
+NOTES.md
+pilot/
+pick_pilot.py

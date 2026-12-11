@@ -1,0 +1,16 @@
+{
+  "name": "qwen2.5-7b",
+  "backend": "ollama",
+  "model": "qwen2.5:7b",
+  "n": 100,
+  "workers": 1,
+  "template": "reddit_verbose",
+  "reasoning": null,
+  "effort": null,
+  "thinking_budget": 4000,
+  "temperature": 0.0,
+  "max_tokens": 1024,
+  "base_url": null,
+  "key_env": null,
+  "retries": 4
+}

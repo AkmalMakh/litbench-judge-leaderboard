@@ -1,0 +1,19 @@
+{
+  "name": "deepseek-v4-pro-think-verdict",
+  "backend": "openai",
+  "model": "deepseek-v4-pro",
+  "n": 100,
+  "workers": 8,
+  "template": "reddit_verbose_noreason",
+  "reasoning": "on",
+  "effort": null,
+  "thinking_budget": 15000,
+  "temperature": 0.0,
+  "max_tokens": 1024,
+  "provider": "deepseek",
+  "base_url": "https://api.deepseek.com",
+  "key_env": "DEEPSEEK_API_KEY",
+  "retries": 4,
+  "omit_temperature": false,
+  "note": "Calls that hit the 5,024-token cap mid-thinking were rerun with thinking_budget 15000 (2026-12-08); the rest used 4000."
+}
